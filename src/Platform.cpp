@@ -10,7 +10,8 @@ void CPlatform::Init()
     if(inited)
         return;
 
-    v8::V8::InitializeICUDefaultLocation(argv.c_str(), GetICUDataFile());
+    std::string icu_data_file = GetICUDataFile();
+    v8::V8::InitializeICUDefaultLocation(argv.c_str(), icu_data_file.empty() ? nullptr : icu_data_file.c_str());
     v8::V8::InitializeExternalStartupData(argv.c_str());
 
     platform = v8::platform::NewDefaultPlatform();
@@ -21,7 +22,7 @@ void CPlatform::Init()
     inited = true;
 }
 
-const char * CPlatform::GetICUDataFile()
+std::string CPlatform::GetICUDataFile()
 {
 #if defined(_WIN32) || defined (_WIN64)
     boost::filesystem::path icu_data_path = getenv("APPDATA");
@@ -29,17 +30,16 @@ const char * CPlatform::GetICUDataFile()
     boost::filesystem::path icu_data_path = getenv("HOME");
 #endif
     if (icu_data_user == nullptr)
-        return nullptr;
+        return std::string();
 
     if (boost::filesystem::is_directory(icu_data_path)) {
         icu_data_path /= icu_data_user;
 
         std::string icu_data_path_str = icu_data_path.string();
-        const char *icu_data_path_ptr = icu_data_path_str.c_str();
 
-        std::ifstream ifile(icu_data_path_ptr);
+        std::ifstream ifile(icu_data_path_str);
         if (ifile.good())
-            return icu_data_path_ptr;
+            return icu_data_path_str;
     }
 
     if (icu_data_system != nullptr) {
@@ -49,18 +49,17 @@ const char * CPlatform::GetICUDataFile()
             icu_windows_data_path /= icu_data_system;
 
             std::string icu_windows_data_path_str = icu_windows_data_path.string();
-            const char *icu_windows_data_path_ptr = icu_windows_data_path_str.c_str();
 
-            std::ifstream ifile(icu_windows_data_path_ptr);
+            std::ifstream ifile(icu_windows_data_path_str);
             if (ifile.good())
-                return icu_windows_data_path_ptr;
+                return icu_windows_data_path_str;
         }
 #else
         std::ifstream ifile(icu_data_system);
         if (ifile.good())
-            return icu_data_system;
+            return std::string(icu_data_system);
 #endif
     }
 
-    return nullptr;
+    return std::string();
 }
